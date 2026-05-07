@@ -90,3 +90,60 @@ torch.save(trm.state_dict(), 'saved-trm.pt')
     url     = {https://arxiv.org/abs/2510.04871}, 
 }
 ```
+
+## Tropical Attention TRM Experiment Harness
+
+Added:
+- `TropicalAttention1D` and `TropicalTransformer1D` for TRM refinement network swaps.
+- Native `Transformer1D` baseline (`network=attention`) for self-contained comparison.
+- Dataset adapters and benchmark harness targeting official TRM benchmark families: Sudoku-Extreme, Maze-Hard, ARC-AGI-1, ARC-AGI-2 (Sudoku fully wired first).
+- Experiment CLI and Slurm-friendly shell wrapper.
+
+Why these datasets: the official TRM benchmarks reported in the paper/repo focus on Sudoku-Extreme, Maze-Hard, ARC-AGI-1, and ARC-AGI-2, so this harness is aligned for apples-to-apples comparison.
+
+### Prepare benchmark-style data
+
+```bash
+bash scripts/prepare_trm_datasets.sh sudoku-extreme
+```
+
+### Quick CPU smoke run
+
+```bash
+python scripts/run_trm_tropical_experiment.py \
+  --smoke-test \
+  --network tropical_attention \
+  --device cpu \
+  --epochs 1 \
+  --batch-size 2 \
+  --dim 32 \
+  --depth 1
+```
+
+### Train tropical TRM on Sudoku-Extreme
+
+```bash
+NETWORK=tropical_attention \
+DATASET=sudoku-extreme \
+DATA_DIR=data/sudoku-extreme-1k-aug-1000 \
+DIM=512 \
+DEPTH=2 \
+BATCH_SIZE=16 \
+EPOCHS=1000 \
+Q_DROPOUT=0.05 \
+K_DROPOUT=0.05 \
+V_DROPOUT=0.05 \
+SAVE_DIR=outputs/trm_tropical_sudoku \
+bash scripts/run_tropical_trm.sh
+```
+
+### Baseline comparison
+
+```bash
+NETWORK=mlp_mixer bash scripts/run_tropical_trm.sh
+NETWORK=attention bash scripts/run_tropical_trm.sh
+```
+
+### Research comparison setup
+
+Use the same recursion settings (`num_refinement_blocks`, `num_latent_refinements`, halting threshold), same `dim/depth/seq_len/num_tokens`, and same train/eval split; then compare `mlp_mixer`, `attention`, and `tropical_attention` outputs via `metrics.json` (token and exact-sequence accuracy) plus checkpoints under `save-dir`.
